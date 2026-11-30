@@ -1,89 +1,89 @@
-# Mundo Curioso
+# Mini Mí
 
-Juego web para niños de **4 a 6 años** con tres mini-juegos cortos que ejercitan funciones ejecutivas. Es un MVP escolar: una alternativa *activa* al contenido pasivo de video, donde el niño decide, recuerda y responde en lugar de solo mirar.
+Juego cognitivo activo para niños de 4 a 6 años. Alternativa al contenido pasivo tipo Cocomelon: cada mini-juego entrena una función ejecutiva específica (atención, memoria de trabajo, control inhibitorio) a través de paradigmas clásicos de psicología cognitiva.
 
-**Jugar en línea:** https://roberto-gm-p.github.io/mini-mi/
+Proyecto escolar — Tec de Monterrey campus León.
 
-## Actividades
+## Qué entrena cada juego
 
-| Actividad | Qué hace el niño | Función cognitiva |
+| Juego | Paradigma | Función cognitiva |
 |---|---|---|
-| **Hojas navegantes** | Dice hacia dónde apunta o vuela la hoja grande, ignorando las hojas chicas de los lados. La regla cambia según el color. | Control inhibitorio y flexibilidad cognitiva (inspirado en la tarea Flanker) |
-| **Arma tu casa** | Mira una casa modelo unos segundos y la reconstruye de memoria con piezas. | Memoria de trabajo visoespacial |
-| **Aprendo palabras** | Explora un cuarto, escucha el nombre de 4 objetos y luego los identifica. | Atención, vocabulario y memoria verbal |
-
-Hay además una pantalla de bienvenida y una de **Mi progreso** (5 pantallas en total).
+| Hojas navegantes | Flanker simplificado con color-coded rules | Control inhibitorio + flexibilidad cognitiva |
+| Arma tu casa | Span visuoespacial | Memoria de trabajo visoespacial |
+| Aprendo palabras | Aprendizaje incidental con asociación audio-visual | Vocabulario receptivo |
 
 ## Cómo correrlo
 
-Abre `index.html` en Chrome o Firefox. No hay nada que instalar ni compilar.
+Requiere Python 3.9 o superior.
+
+```bash
+# 1. Clonar el repo
+git clone https://github.com/<tu-usuario>/mini-mi.git
+cd mini-mi
+
+# 2. (Recomendado) Crear entorno virtual
+python -m venv .venv
+source .venv/bin/activate      # en macOS/Linux
+# .venv\Scripts\activate       # en Windows
+
+# 3. Instalar dependencias
+pip install -r requirements.txt
+
+# 4. Correr
+python main.py
+```
+
+La ventana del juego abre en 1024×768. `Esc` siempre vuelve al inicio.
+
+## Estructura del código
+
+```
+mini-mi/
+├── main.py              # loop principal + enrutador entre pantallas
+├── requirements.txt     # pygame
+├── common/
+│   ├── colors.py        # paleta central (una sola fuente de verdad)
+│   ├── storage.py       # persistencia JSON del progreso
+│   └── widgets.py       # botón reusable + helpers de dibujo
+└── screens/
+    ├── welcome.py       # V1 - bienvenida y menú
+    ├── leaves.py        # V2 - Hojas navegantes
+    ├── house.py         # V3 - Arma tu casa
+    ├── words.py         # V4 - Aprendo palabras
+    └── progress.py      # V5 - Mi progreso
+```
+
+Cada pantalla implementa la misma interfaz mínima: `handle_event`, `update`, `draw`.
+
+## Dónde se guarda el progreso
+
+En `~/.mini_mi/progress.json`. Para borrarlo (lo que sería el botón "Borrar progreso" en un futuro panel de padres), basta con eliminar el archivo.
 
 ## Decisiones de diseño
 
-- **JavaScript sin frameworks.** Son 5 pantallas; un framework añadiría instalación, compilación y código que no podríamos explicar línea por línea. Aquí todo el código que corre está en este repositorio.
-- **Scripts clásicos, sin módulos.** Los módulos ES no cargan al abrir un archivo con doble clic (`file://`); con `<script>` normales el juego funciona sin servidor.
-- **Web Speech API para la voz.** Los niños de esta edad aún no leen, así que toda instrucción se narra. La voz del navegador evita grabar y distribuir archivos de audio. Si el navegador no la soporta, el juego sigue siendo jugable en silencio.
-- **localStorage para el progreso.** No hay cuentas, servidor ni datos que salgan del dispositivo. Tampoco hay cookies, analítica ni rastreo.
-- **Sin recompensa variable.** Plataformas como Cocomelon o TikTok retienen con estímulos rápidos y premios impredecibles. Aquí el refuerzo es siempre el mismo ("¡Muy bien!"), no hay cronómetro, rachas, monedas ni autoplay: el juego termina y lo dice.
-- **Errores sin castigo.** Un error muestra una pista y deja reintentar. El progreso nunca usa porcentajes ni compara con otros niños.
-- **SVG dibujado en el código.** Sin imágenes externas: no hay nada que descargar y cada dibujo se puede leer y modificar.
-
-## Estructura de archivos
-
-```
-index.html             Página única: barra superior y contenedor donde se dibuja cada pantalla
-css/styles.css         Paleta, botones y estilos de cada ventana
-js/app.js              Enrutador por hash, estado en localStorage, voz y utilidades compartidas
-js/v1-bienvenida.js    Menú principal
-js/v2-hojas.js         Juego Hojas navegantes
-js/v3-casa.js          Juego Arma tu casa (arrastrar o tocar-y-colocar)
-js/v4-palabras.js      Juego Aprendo palabras
-js/v5-progreso.js      Pantalla Mi progreso
-```
-
-### Cómo se conectan las piezas
-
-1. `app.js` crea un objeto global `MundoCurioso`.
-2. Cada archivo `vN-*.js` llama a `MundoCurioso.registrar('nombre', funcion)`; esa función dibuja su pantalla dentro de `<main id="app">`.
-3. El enrutador lee el hash de la URL (`#bienvenida`, `#hojas`, `#casa`, `#palabras`, `#progreso`) y llama a la función correspondiente. Cualquier botón con `data-ir="nombre"` navega a esa pantalla.
-
-### Qué se guarda
-
-Una sola clave de `localStorage`, `mundoCurioso.v1`:
-
-```json
-{
-  "sonido": true,
-  "ultimoJuego": "hojas",
-  "juegos": {
-    "hojas":    { "mejor": 6, "veces": 2 },
-    "casa":     { "mejor": 4, "veces": 1 },
-    "palabras": { "mejor": 4, "veces": 3 }
-  }
-}
-```
-
-`mejor` es el resultado de la mejor sesión y `veces` las sesiones terminadas. Si el dato está corrupto, el juego empieza de cero sin fallar.
+1. **Vanilla pygame, sin frameworks.** El código tiene que ser explicable a un desarrollador junior; cada comportamiento vive en un solo archivo, sin inyección de dependencias ni abstracciones de más.
+2. **Sin recompensa variable.** Cero streaks, cero loot boxes, cero animaciones adictivas. El refuerzo es simple ("¡Muy bien!") y consistente. Esto es lo que separa a Mini Mí del contenido tipo TikTok Kids.
+3. **Ritmo del niño.** Sin cronómetros, sin presión. La única cuenta es cuántas rondas faltan.
+4. **Target táctil grande.** Botones mínimo 56×56 px; la mayoría más grandes.
+5. **Sin audio de voz en esta versión.** El MVP original (web) usaba Web Speech API; al portar a Python aceptamos quedarnos sin instrucciones habladas para mantener el stack simple (sin dependencias extra tipo pyttsx3). Los niños de 4-6 años pueden jugar con apoyo de un adulto que les lea las instrucciones la primera vez.
 
 ## Limitaciones conocidas del MVP
 
-- **Sin reconocimiento de voz.** En "Aprendo palabras" el niño dice la palabra y toca "Ya la dije"; el juego no verifica que la haya dicho.
-- **La voz depende del dispositivo.** La calidad cambia entre navegadores, algunos necesitan conexión para sintetizar y si no hay voz en español instalada puede sonar con acento extraño o no sonar.
-- **"Arma tu casa" no se puede jugar solo con teclado**, y una sesión solo se guarda si se terminan las tres casas.
-- **El resultado de la casa** cuenta las piezas correctas en la primera revisión de la tercera casa, no en las tres.
-- **Contenido fijo:** una sola casa, 4 palabras y dificultad que no se adapta al niño.
-- **Probado en Chromium** (escritorio y ancho de teléfono emulado). No se ha probado con niños ni en teléfonos reales, Safari o Firefox.
-- **No es un instrumento validado.** Las actividades se inspiran en tareas de psicología cognitiva, pero no hay evidencia de que este juego mejore esas funciones.
+- Desktop únicamente. Sin versión móvil ni tablet (pygame no está pensado para touch).
+- Sin audio ni voz. Las instrucciones son visuales; un adulto lee al niño en la primera partida.
+- Hojas navegantes usa 1 hoja, no múltiples con distractores (Flanker completo). Simplificación consciente para el MVP.
+- Arma tu casa solo tiene un nivel (3 piezas). Los niveles de 4 y 5 piezas quedan para la siguiente iteración.
+- Aprendo palabras tiene 4 objetos fijos (mesa, silla, ventana, lámpara). No hay rotación de vocabulario.
+- No hay panel para padres. Esa es la Fase 2.
 
 ## Siguientes pasos
 
-- Controles para padres (límite de tiempo, reiniciar progreso).
-- Más niveles y contenido: más casas, más cuartos y palabras.
-- Soporte sin conexión con audio pregrabado en lugar de voz sintetizada.
-- Pruebas con niños reales y ajuste de dificultad según lo observado.
+- Agregar panel para padres: resumen semanal + opción de borrar progreso desde la app.
+- Flanker completo: 3-5 hojas por ronda con distractores.
+- Rotación de vocabulario por sesión (escenas: habitación, cocina, parque).
+- Audio pregrabado de las instrucciones.
+- Empaquetar como ejecutable con PyInstaller para que el profesor no necesite instalar Python.
 
 ## Créditos
 
-- Autor: Roberto `[tus apellidos]`
-- Tecnológico de Monterrey, campus León
-- Materia: `[tu materia]`
+Proyecto escolar de [tu materia], Tec de Monterrey campus León, Otoño 2026. Equipo: 4 integrantes.
